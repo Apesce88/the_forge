@@ -180,7 +180,7 @@ if (ex.cat === 'dynamic') {
         });
       }
       
-      html += '<button class="add-ex-btn" onclick="openAddDayModal(' + index + ',' + ti + ')">'
+      html += '<button class="add-ex-btn"' + addBtnStyle + ' onclick="openAddDayModal(' + index + ',' + ti + ')">'
         + '+ Add Exercise'
         + '</button>';
       html += '</div>';

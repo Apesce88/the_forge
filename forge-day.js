@@ -33,6 +33,9 @@ function renderPlan() {
 function renderDay(index) {
   var d = state.days[index];
   var c = d.color;
+  var addBtnColor = c === 'red' ? 'var(--red)' : c === 'grey' ? 'var(--text-sec)' : 'var(--lime)';
+  var addBtnBg = c === 'red' ? 'var(--red-dim)' : c === 'grey' ? '#1f1f1f' : 'var(--lime-dim)';
+  var addBtnStyle = ' style="border-color:' + addBtnColor + ';background:' + addBtnBg + ';color:' + addBtnColor + ';"';
   var html = '<div class="day-detail-header">'
     + '<button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>Back</button>'
     + '<div class="day-detail-badge">'

@@ -103,7 +103,7 @@ function renderDay(index) {
     }
 
     if (fieldExes.length < 3) {
-      html += '<button class="add-ex-btn" onclick="openFieldExModal(' + index + ')">+ Add Exercise</button>';
+      html += '<button class="add-ex-btn"' + addBtnStyle + ' onclick="openFieldExModal(' + index + ')">+ Add Exercise</button>';
     }
 
     // Static cooldown

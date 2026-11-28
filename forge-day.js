@@ -46,6 +46,8 @@ function renderDay(index) {
     + '<div class="detail-divider"></div>';
 
   if (d.tiers) {
+    var fWarm = null, fCool = null;
+    d.field.forEach(function(f) { if (f.kind === 'warmup') fWarm = f; else if (f.kind === 'cooldown') fCool = f; });
     var wColor = d.color === 'red' ? 'var(--red)' : d.color === 'grey' ? 'var(--text-sec)' : 'var(--lime)';
     var wBg = d.color === 'red' ? 'rgba(239,68,68,0.06)' : d.color === 'grey' ? 'rgba(160,160,160,0.06)' : 'rgba(163,230,53,0.06)';
     var wGlow = d.color === 'red' ? 'rgba(239,68,68,0.25)' : d.color === 'grey' ? 'rgba(160,160,160,0.15)' : 'rgba(163,230,53,0.25)';
@@ -71,9 +73,17 @@ function renderDay(index) {
       + 'box-shadow:0 0 12px rgba(239,68,68,0.25);">START WORKOUT</button>'
       + '</div>';
 
-    // Static warmup
-    html += '<div class="tier-section">'
-      + '<div class="field-step dc-' + c + '">' + (d.field[0] && d.field[0].icon ? '<div class="field-step-icon">'+d.field[0].icon+'</div>' : '') + '<div class="field-step-text">' + d.field[0].text + '</div></div>';
+    // Static warmup (removable)
+    html += '<div class="tier-section">';
+    if (fWarm) {
+      var wKey = 'static-' + index + '-warmup';
+      html += '<div class="field-step dc-' + c + '">'
+        + (fWarm.icon ? '<div class="field-step-icon">' + fWarm.icon + '</div>' : '')
+        + '<div class="field-step-text">' + fWarm.text + '</div>'
+        + staticMenuBtn(wKey)
+        + '</div>'
+        + staticActionsHTML(wKey, 'removeStaticBlock(' + index + ",'warmup')", '0 0 8px');
+    }
     
     // Customizable exercises (up to 3)
     var fieldExes = d.exercises || [];
@@ -106,10 +116,17 @@ function renderDay(index) {
       html += '<button class="add-ex-btn"' + addBtnStyle + ' onclick="openFieldExModal(' + index + ')">+ Add Exercise</button>';
     }
 
-    // Static cooldown
-var lastField = d.field[d.field.length - 1];
-    html += '<div class="field-step dc-' + c + '" style="margin-top:8px;">' + (lastField.icon ? '<div class="field-step-icon">'+lastField.icon+'</div>' : '') + '<div class="field-step-text">' + lastField.text + '</div></div>'      + '</div>';
-  }
+    // Static cooldown (removable)
+    if (fCool) {
+      var cKey = 'static-' + index + '-cooldown';
+      html += '<div class="field-step dc-' + c + '" style="margin-top:8px;">'
+        + (fCool.icon ? '<div class="field-step-icon">' + fCool.icon + '</div>' : '')
+        + '<div class="field-step-text">' + fCool.text + '</div>'
+        + staticMenuBtn(cKey)
+        + '</div>'
+        + staticActionsHTML(cKey, 'removeStaticBlock(' + index + ",'cooldown')", '0 0 8px');
+    }
+    html += '</div>';
  
   if (d.recovery) {
       html += '<div style="padding: 0 16px 16px;display:flex;justify-content:center;">'
@@ -121,10 +138,17 @@ var lastField = d.field[d.field.length - 1];
       + 'font-weight:700;cursor:pointer;'
       + 'box-shadow:0 0 12px rgba(200,200,200,0.25);">START WORKOUT</button>'
       + '</div>';
-    d.recovery.forEach(function(r){
-      html += '<div class="recovery-card dc-' + c + '">' + (r.icon ? '<div class="recovery-icon">'+r.icon+'</div>' : '') + '<div class="recovery-title">'+r.title+'</div><div class="recovery-desc">'+r.desc+'</div></div>';
+    d.recovery.forEach(function(r, ri){
+      var rKey = 'static-' + index + '-recovery-' + ri;
+      html += '<div class="recovery-card dc-' + c + '">'
+        + (r.icon ? '<div class="recovery-icon">'+r.icon+'</div>' : '')
+        + '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">'
+        + '<div class="recovery-title">'+r.title+'</div>'
+        + staticMenuBtn(rKey)
+        + '</div>'
+        + '<div class="recovery-desc">'+r.desc+'</div></div>'
+        + staticActionsHTML(rKey, 'removeStaticBlock(' + index + ",'recovery'," + ri + ')', '-2px 16px 8px');
     });
-  }
  
   if (d.tiers) {
     d.tiers.forEach(function(tier, ti) {
@@ -187,7 +211,14 @@ if (ex.cat === 'dynamic') {
     });
   }
  
-  if (d.note) html += '<div class="day-note dc-' + c + '">'+d.note+'</div>';
+  if (d.note) {
+    var nKey = 'static-' + index + '-note';
+    html += '<div class="day-note dc-' + c + '" style="display:flex;align-items:flex-start;gap:12px;">'
+      + '<div style="flex:1;">' + d.note + '</div>'
+      + staticMenuBtn(nKey)
+      + '</div>'
+      + staticActionsHTML(nKey, 'removeStaticBlock(' + index + ",'note')", '-12px 16px 20px');
+  }
   html += '<div class="forge-mark">The Forge &nbsp;·&nbsp; Beta v0.6</div>';
   return html;
 }
@@ -333,4 +364,59 @@ function renderLibrary() {
     + '<button class="lib-add-btn" onclick="openAddLibModal()">+ Add Exercise</button>'
     + '</div>'
     + '<div class="forge-mark">The Forge &nbsp;·&nbsp; Beta v0.6</div>';
+}
+
+// ── Static day blocks: remove + hand off to the exercise library ───────────
+function staticMenuBtn(key) {
+  return '<button class="ex-menu-btn" style="margin-left:auto;flex-shrink:0;align-self:flex-start;" '
+    + 'onclick="toggleMenu(\'' + key + '\')">•••</button>';
+}
+
+function staticActionsHTML(key, removeCall, margin) {
+  if (state.openMenuId !== key) return '';
+  return '<div class="ex-actions" style="margin:' + margin + ';">'
+    + '<button class="ex-action-btn ex-action-remove" onclick="' + removeCall + '">📋 Remove</button>'
+    + '</div>';
+}
+
+function dayHasStatic(dayIndex, kind) {
+  var d = state.days[dayIndex];
+  return !!(d && d.field && d.field.some(function(f) { return f.kind === kind; }));
+}
+
+// Adds the removed block to the library unless an exercise with that name exists
+function libAddIfMissing(name, cat, fw, mb, bw) {
+  var key = name.trim().toLowerCase();
+  var exists = state.library.some(function(e) { return (e.name || '').trim().toLowerCase() === key; });
+  if (exists) return;
+  state.library.push({ id: genId(), name: name, cat: cat, fw: fw, mb: mb, bw: bw, notes: '' });
+  saveLibrary();
+}
+
+function removeStaticBlock(dayIndex, kind, idx) {
+  var d = state.days[dayIndex];
+  if (!d) return;
+  if (kind === 'warmup' || kind === 'cooldown') {
+    var fi = -1;
+    (d.field || []).forEach(function(f, i) { if (f.kind === kind) fi = i; });
+    if (fi === -1) return;
+    if (kind === 'warmup') {
+      libAddIfMissing('Dynamic Warmup', 'dynamic', 'A-skips · high knees · leg swings', '5 minutes', 'None — continuous');
+    } else {
+      libAddIfMissing('Cool Down + Light Stretch', 'recovery', 'Light stretch · walk it out', '5–10 minutes', 'Easy pace');
+    }
+    d.field.splice(fi, 1);
+  } else if (kind === 'recovery') {
+    var r = (d.recovery || [])[idx];
+    if (!r) return;
+    libAddIfMissing(r.title, 'recovery', r.desc, r.desc, r.desc);
+    d.recovery.splice(idx, 1);
+  } else if (kind === 'note') {
+    if (!d.note) return;
+    libAddIfMissing('Tempo Run', 'endurance', '20–30 min tempo run at conversational pace', '20–30 min tempo run at conversational pace', '20–30 min tempo run at conversational pace');
+    delete d.note;
+  }
+  saveDays();
+  state.openMenuId = null;
+  render();
 }

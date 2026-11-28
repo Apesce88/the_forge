@@ -1206,7 +1206,7 @@ var DAYS = [
   { num:'01', title:'Back & Chest',          sub:'Max / Power + Arms',   color:'lime', focus:'Heavy compounds · back thickness · arm volume',         tiers:[{label:'Primary',exercises:[]},{label:'Secondary',exercises:[]},{label:'Accessory',icon:'✦',exercises:[]}] },
   { num:'02', title:'Lower Body',            sub:'Power + Hamstring',    color:'red',  focus:'Explosiveness · injury prevention · eccentric focus',    tiers:[{label:'Primary',exercises:[]},{label:'Secondary',exercises:[]},{label:'Accessory',icon:'✦',exercises:[]}] },
   { num:'03', title:'Chest & Shoulders',     sub:'Hypertrophy',          color:'lime', focus:'Width + thickness · volume priority',                   tiers:[{label:'Primary',exercises:[]},{label:'Secondary',exercises:[]},{label:'Accessory',icon:'✦',exercises:[]}] },
-  { num:'04', title:'Speed & Agility',       sub:'Athletic Movement',    color:'red', focus:'Football-specific · acceleration · change of direction', field:[{text:'Dynamic warmup — A-skips, high knees, leg swings (5 min)'},{text:'Cool down + light stretch'}], exercises:[] },  { num:'05', title:'Extra / Aux',           sub:'Volume & Size',        color:'lime', focus:'Unilateral volume · weak point mass · conditioning',     tiers:[{label:'Primary',exercises:[]},{label:'Secondary',exercises:[]},{label:'Accessory',icon:'✦',exercises:[]}] },
+  { num:'04', title:'Speed & Agility',       sub:'Athletic Movement',    color:'red', focus:'Football-specific · acceleration · change of direction', field:[{kind:'warmup',text:'Dynamic warmup — A-skips, high knees, leg swings (5 min)'},{kind:'cooldown',text:'Cool down + light stretch'}], exercises:[] },  { num:'05', title:'Extra / Aux',           sub:'Volume & Size',        color:'lime', focus:'Unilateral volume · weak point mass · conditioning',     tiers:[{label:'Primary',exercises:[]},{label:'Secondary',exercises:[]},{label:'Accessory',icon:'✦',exercises:[]}] },
   { num:'06', title:'Explosiveness',       sub:'Plyos + Tempo Run',    color:'red',  focus:'Fast-twitch development · aerobic base',                 tiers:[{label:'Plyometric Block — do first',exercises:[]}], note:'Finish with 20–30 min tempo run at conversational pace' },
   { num:'07', title:'Recovery',              sub:'True Rest',            color:'grey', focus:'Rest or active recovery — listen to your body',          recovery:[{title:'True Rest',desc:'Full off day. Sleep in, eat well, let your body repair.'},{title:'Active Recovery',desc:'Easy 20–30 min walk or light jog, foam rolling, yoga.'},{title:'Mobility Focus',desc:'30 min yoga: couch stretch, pigeon pose, cat-cow, world\'s greatest stretch.'}] },
 ];
@@ -1323,6 +1323,14 @@ function rmFromOne(oneRM, reps) { return round5(oneRM / (1 + reps / 30)); }
         state.days[3].field.forEach(function(f) { delete f.icon; });
         saveDays();
       }
+      // Migration — tag Day 4 static steps so each can be removed on its own
+      if (state.days[3] && state.days[3].field && state.days[3].field.length === 2
+          && state.days[3].field.some(function(f) { return !f.kind; })) {
+        state.days[3].field[0].kind = 'warmup';
+        state.days[3].field[1].kind = 'cooldown';
+        saveDays();
+      }
+      
       // Migration — backfill cat on day exercises (category glow)
       var _catMap = {};
       state.library.forEach(function(l) { if (l.cat) _catMap[l.name] = l.cat; });
@@ -3387,7 +3395,7 @@ var elapsed = Math.floor((Date.now() - (s._realStart || s.startedAt)) / 60000);
   }
 
   // Static warmup card for field days
-  if (state.activeSession.exercises.length > 0 && state.activeSession.exercises[0].tier === 'Speed & Agility') {
+  if (state.activeSession.exercises.length > 0 && state.activeSession.exercises[0].tier === 'Speed & Agility' && dayHasStatic(state.activeSession.dayIndex, 'warmup')) {
     html += '<div style="margin:0 16px 12px;background:#0d0d0d;border:1px solid var(--grey-mid);border-radius:14px;padding:14px;">'
       + '<div style="font-family:var(--font-title);font-size:13px;color:var(--text-mute);margin-bottom:4px;">Dynamic Warmup</div>'
       + '<div style="font-size:11px;color:var(--text-mute);font-family:var(--font-body);letter-spacing:0.06em;">A-skips · High knees · Leg swings · 5 min — not logged</div>'
@@ -3624,7 +3632,7 @@ var elapsed = Math.floor((Date.now() - (s._realStart || s.startedAt)) / 60000);
   });
   
   // Static cooldown card for field days
-  if (state.activeSession.exercises.length > 0 && state.activeSession.exercises[0].tier === 'Speed & Agility') {
+  if (state.activeSession.exercises.length > 0 && state.activeSession.exercises[0].tier === 'Speed & Agility' && dayHasStatic(state.activeSession.dayIndex, 'cooldown')) {
     html += '<div style="margin:0 16px 16px;background:#0d0d0d;border:1px solid var(--grey-mid);border-radius:14px;padding:14px;">'
       + '<div style="font-family:var(--font-title);font-size:13px;color:var(--text-mute);margin-bottom:4px;">Cool Down</div>'
       + '<div style="font-size:11px;color:var(--text-mute);font-family:var(--font-body);letter-spacing:0.06em;">Light stretch · Walk it out — not logged</div>'

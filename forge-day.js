@@ -301,71 +301,174 @@ function dynInlineHTML(ex) {
     + '</div>';
 }
   
+// ── Exercise search + filter (shared by the Library and every picker) ───────
+var LIB_CATS = ['upper','lower','power','dynamic','core','recovery'];
+
+function exMatchesQuery(e, q) {
+  return [e.name, e.fw, e.mb, e.bw].some(function(t) { return (t || '').toLowerCase().indexOf(q) !== -1; });
+}
+
+// Typing searches every category; with an empty box the tab filters ('all' = everything)
+function filterExercises(cats, activeCat, query) {
+  var q = (query || '').trim().toLowerCase();
+  return state.library.filter(function(e) {
+    if (cats.indexOf(e.cat) === -1) return false;
+    if (q) return exMatchesQuery(e, q);
+    return activeCat === 'all' || e.cat === activeCat;
+  });
+}
+
+function catTabsHTML(cats, activeCat, fnName) {
+  return ['all'].concat(cats).map(function(c) {
+    return '<button class="cat-tab cat-' + c + (activeCat === c ? ' active' : '') + '" onclick="' + fnName + '(\'' + c + '\')">'
+      + c.charAt(0).toUpperCase() + c.slice(1) + '</button>';
+  }).join('');
+}
+
+function searchBoxHTML(id, value, handler) {
+  return '<input id="' + id + '" class="form-input" type="search" placeholder="Search exercises" '
+    + 'value="' + escHtml(value || '') + '" oninput="' + handler + '(this.value)" '
+    + 'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" '
+    + 'style="margin-bottom:0;font-size:16px;">';
+}
+
 // ── Screen: My Exercises Library ───────────────────────────────────────────
 function renderLibrary() {
-  var cats = [
-    { id:'upper',    label:'Upper',    color:'lime' },
-    { id:'lower',    label:'Lower',    color:'red' },
-    { id:'power',    label:'Power',    color:'lime' },
-    { id:'dynamic', label:'Dynamic', color:'red' },
-    { id:'core',     label:'Core',     color:'gold' },
-    { id:'recovery', label:'Recovery', color:'grey' },
-  ];
- 
-  var filtered = state.library.filter(function(e){ return e.cat === state.libCat; });
- 
-  var tabsHTML = cats.map(function(c){
-    return '<button class="cat-tab cat-' + c.id + (state.libCat === c.id ? ' active' : '') + '" onclick="setLibCat(\'' + c.id + '\')">' + c.label + '</button>';
-  }).join('');
- 
-  var exHTML = '';
-  if (filtered.length === 0) {
-    exHTML = '<div class="lib-empty"><div class="lib-empty-icon">📋</div>No exercises in this category yet.<br/>Tap + to add one.</div>';
-  } else {
-    filtered.forEach(function(ex) {
-      var menuOpen = state.openMenuId === ex.id;
-      var isOpen = !!state.libExpanded[ex.id];
-      exHTML += '<div class="lib-ex-card' + (ex.cat ? ' cat-' + ex.cat : '') + '" onclick="toggleLibExpand(\''+ex.id+'\')">'
-        + '<div class="lib-ex-header">'
-        + '<div><div class="lib-ex-name">'+ex.name+'</div></div>'
-        + '<div style="display:flex;align-items:center;gap:8px;">'
-        + '<span style="font-size:10px;color:var(--text-mute);">' + (isOpen ? '▲' : '▼') + '</span>'
-        + '<button class="lib-ex-menu-btn" onclick="event.stopPropagation();toggleMenu(\''+ex.id+'\')">•••</button>'
-        + '</div>'
-        + '</div>';
- 
-      if (menuOpen) {
-        exHTML += '<div class="lib-ex-actions" onclick="event.stopPropagation();">'
-          + '<button class="lib-ex-action lib-ex-edit" onclick="event.stopPropagation();openEditLibModal(\''+ex.id+'\')">✏️ Edit</button>'
-          + '<button class="lib-ex-action lib-ex-delete" onclick="event.stopPropagation();deleteLibEx(\''+ex.id+'\')">🗑 Delete</button>'
-          + '</div>';
-      }
- 
-      if (isOpen) {
-        exHTML += (ex.cat === 'dynamic'
-          ? dynOptsHTML(ex)
-          : '<div class="lib-ex-options">'
-            + '<div class="lib-ex-option">Weighted: <span>'+ex.fw+'</span></div>'
-            + '<div class="lib-ex-option">Machine/Band: <span>'+ex.mb+'</span></div>'
-            + '<div class="lib-ex-option">Bodyweight: <span>'+ex.bw+'</span></div>'
-            + '</div>')
-          + (ex.notes ? '<div class="ex-notes"><span style="color:var(--text-mute);">Notes: </span>' + escHtml(ex.notes) + '</div>' : '');
-      }
-      exHTML += '</div>';
-    });
-  }
- 
+  var q = state.libQuery || '';
   return '<div class="lib-header">'
     + '<div class="home-eyebrow">Exercise Bank</div>'
     + '<div class="lib-title">My Exercises</div>'
     + '<div class="lib-sub">' + state.library.length + ' exercises · tap ••• to edit or delete</div>'
     + '</div>'
-    + '<div class="cat-tabs">' + tabsHTML + '</div>'
+    + '<div style="padding:0 16px;">' + searchBoxHTML('lib-search', q, 'onLibSearch') + '</div>'
+    + '<div class="cat-tabs" id="lib-tabs"' + (q.trim() ? ' style="opacity:0.4;"' : '') + '>'
+    + catTabsHTML(LIB_CATS, state.libCat, 'setLibCat') + '</div>'
     + '<div class="lib-section-pad">'
-    + exHTML
+    + '<div id="lib-list">' + libListHTML() + '</div>'
     + '<button class="lib-add-btn" onclick="openAddLibModal()">+ Add Exercise</button>'
     + '</div>'
     + '<div class="forge-mark">The Forge &nbsp;·&nbsp; Beta v0.6</div>';
+}
+
+function libListHTML() {
+  var filtered = filterExercises(LIB_CATS, state.libCat, state.libQuery);
+  if (filtered.length === 0) {
+    return (state.libQuery || '').trim()
+      ? '<div class="lib-empty"><div class="lib-empty-icon">📋</div>No matches.</div>'
+      : '<div class="lib-empty"><div class="lib-empty-icon">📋</div>No exercises in this category yet.<br/>Tap + to add one.</div>';
+  }
+  var exHTML = '';
+  filtered.forEach(function(ex) {
+    var menuOpen = state.openMenuId === ex.id;
+    var isOpen = !!state.libExpanded[ex.id];
+    exHTML += '<div class="lib-ex-card' + (ex.cat ? ' cat-' + ex.cat : '') + '" onclick="toggleLibExpand(\''+ex.id+'\')">'
+      + '<div class="lib-ex-header">'
+      + '<div><div class="lib-ex-name">'+ex.name+'</div></div>'
+      + '<div style="display:flex;align-items:center;gap:8px;">'
+      + '<span style="font-size:10px;color:var(--text-mute);">' + (isOpen ? '▲' : '▼') + '</span>'
+      + '<button class="lib-ex-menu-btn" onclick="event.stopPropagation();toggleMenu(\''+ex.id+'\')">•••</button>'
+      + '</div>'
+      + '</div>';
+
+    if (menuOpen) {
+      exHTML += '<div class="lib-ex-actions" onclick="event.stopPropagation();">'
+        + '<button class="lib-ex-action lib-ex-edit" onclick="event.stopPropagation();openEditLibModal(\''+ex.id+'\')">✏️ Edit</button>'
+        + '<button class="lib-ex-action lib-ex-delete" onclick="event.stopPropagation();deleteLibEx(\''+ex.id+'\')">🗑 Delete</button>'
+        + '</div>';
+    }
+
+    if (isOpen) {
+      exHTML += (ex.cat === 'dynamic'
+        ? dynOptsHTML(ex)
+        : '<div class="lib-ex-options">'
+          + '<div class="lib-ex-option">Weighted: <span>'+ex.fw+'</span></div>'
+          + '<div class="lib-ex-option">Machine/Band: <span>'+ex.mb+'</span></div>'
+          + '<div class="lib-ex-option">Bodyweight: <span>'+ex.bw+'</span></div>'
+          + '</div>')
+        + (ex.notes ? '<div class="ex-notes"><span style="color:var(--text-mute);">Notes: </span>' + escHtml(ex.notes) + '</div>' : '');
+    }
+    exHTML += '</div>';
+  });
+  return exHTML;
+}
+
+// Redraws only the list so the keyboard stays up while typing
+function onLibSearch(v) {
+  state.libQuery = v;
+  var list = document.getElementById('lib-list');
+  var tabs = document.getElementById('lib-tabs');
+  if (list) list.innerHTML = libListHTML();
+  if (tabs) tabs.style.opacity = v.trim() ? '0.4' : '';
+}
+
+// ── Exercise pickers (add/replace in day cards, field day, live session) ────
+function pickerConfig(m) {
+  var pc = state.pickerCat;
+  if (m.mode === 'replaceSession') return {
+    title: 'Replace Exercise', cats: LIB_CATS, cat: pc || 'upper',
+    pick: function(id) { return 'confirmReplaceSessionExercise(' + m.ei + ',\'' + id + '\')'; },
+    add: 'openNewExFromSession(\'replace\',' + m.ei + ')'
+  };
+  if (m.mode === 'addSession') return {
+    title: 'Add to ' + escHtml(m.tier || ''), cats: ['upper','lower','power','dynamic','core'],
+    cat: (pc && pc !== 'recovery') ? pc : 'upper',
+    pick: function(id) { return 'confirmAddSessionExercise(\'' + id + '\')'; },
+    add: 'openNewExFromSession(\'add\',\'' + escHtml(m.tier || '') + '\')'
+  };
+  if (m.mode === 'addField') return {
+    title: 'Add Exercise', cats: LIB_CATS, cat: pc || 'dynamic',
+    pick: function(id) { return 'addFieldEx(' + m.di + ',\'' + id + '\')'; },
+    add: 'openNewExFromField(' + m.di + ')'
+  };
+  return {
+    title: 'Add Exercise', cats: LIB_CATS, cat: pc || 'upper',
+    pick: function(id) { return 'addExToDay(' + m.di + ',' + m.ti + ',\'' + id + '\')'; },
+    add: 'openNewExFromDay(' + m.di + ',' + m.ti + ')'
+  };
+}
+
+function pickerListHTML(m) {
+  var cfg = pickerConfig(m);
+  var list = filterExercises(cfg.cats, cfg.cat, state.pickerQuery);
+  if (list.length === 0) {
+    return '<div class="lib-empty"><div class="lib-empty-icon">📋</div>'
+      + ((state.pickerQuery || '').trim() ? 'No matches.' : 'No exercises in this category.') + '</div>';
+  }
+  return list.map(function(ex) {
+    return '<button class="picker-ex-btn' + (ex.cat ? ' cat-' + ex.cat : '') + '" onclick="' + cfg.pick(ex.id) + '">'
+      + '<div class="picker-ex-name">' + ex.name + '</div>'
+      + (ex.cat === 'dynamic' ? dynOptsHTML(ex) : '<div class="picker-ex-opts">' + ex.fw + '</div>')
+      + '</button>';
+  }).join('');
+}
+
+function pickerSheetHTML(m) {
+  var cfg = pickerConfig(m);
+  var q = state.pickerQuery || '';
+  return '<div class="modal-overlay" onclick="closeModal()">'
+    + '<div class="modal-sheet" onclick="event.stopPropagation()">'
+    + '<div class="modal-handle"></div>'
+    + '<div class="modal-title">' + cfg.title + '</div>'
+    + searchBoxHTML('picker-search', q, 'onPickerSearch')
+    + '<div class="cat-tabs" id="picker-tabs"' + (q.trim() ? ' style="opacity:0.4;"' : '') + '>'
+    + catTabsHTML(cfg.cats, cfg.cat, 'setPickerCat') + '</div>'
+    + '<div id="picker-list" style="max-height:55vh;overflow-y:auto;padding:0 4px;">' + pickerListHTML(m) + '</div>'
+    + '<button onclick="' + cfg.add + '" '
+    + 'style="display:block;width:100%;margin:8px 0 0;padding:10px;border-radius:10px;'
+    + 'border:1px solid var(--grey-muted);background:var(--grey-mid);color:var(--text-sec);'
+    + 'font-size:11px;font-family:var(--font-body);letter-spacing:0.08em;cursor:pointer;">'
+    + '+ NEW EXERCISE</button>'
+    + '<div style="margin-top:12px;"><button class="btn-cancel" onclick="closeModal()">Cancel</button></div>'
+    + '</div></div>';
+}
+
+// Redraws only the list so the keyboard stays up while typing
+function onPickerSearch(v) {
+  state.pickerQuery = v;
+  var list = document.getElementById('picker-list');
+  var tabs = document.getElementById('picker-tabs');
+  if (list && state.modal) list.innerHTML = pickerListHTML(state.modal);
+  if (tabs) tabs.style.opacity = v.trim() ? '0.4' : '';
 }
 
 // ── Static day blocks: remove + hand off to the exercise library ───────────
@@ -415,7 +518,7 @@ function removeStaticBlock(dayIndex, kind, idx) {
     d.recovery.splice(idx, 1);
   } else if (kind === 'note') {
     if (!d.note) return;
-    libAddIfMissing('Tempo Run', 'endurance', '20–30 min tempo run at conversational pace', '20–30 min tempo run at conversational pace', '20–30 min tempo run at conversational pace');
+    libAddIfMissing('Tempo Run', 'dynamic', '20–30 min', 'Conversational pace', 'None — continuous');
     delete d.note;
   }
   saveDays();

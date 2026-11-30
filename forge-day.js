@@ -46,8 +46,6 @@ function renderDay(index) {
     + '<div class="detail-divider"></div>';
 
   if (d.tiers) {
-    var fWarm = null, fCool = null;
-    d.field.forEach(function(f) { if (f.kind === 'warmup') fWarm = f; else if (f.kind === 'cooldown') fCool = f; });
     var wColor = d.color === 'red' ? 'var(--red)' : d.color === 'grey' ? 'var(--text-sec)' : 'var(--lime)';
     var wBg = d.color === 'red' ? 'rgba(239,68,68,0.06)' : d.color === 'grey' ? 'rgba(160,160,160,0.06)' : 'rgba(163,230,53,0.06)';
     var wGlow = d.color === 'red' ? 'rgba(239,68,68,0.25)' : d.color === 'grey' ? 'rgba(160,160,160,0.15)' : 'rgba(163,230,53,0.25)';
@@ -63,6 +61,8 @@ function renderDay(index) {
   }
   
   if (d.field) {
+    var fWarm = null, fCool = null;
+    d.field.forEach(function(f) { if (f.kind === 'warmup') fWarm = f; else if (f.kind === 'cooldown') fCool = f; });
     html += '<div style="padding: 0 16px 16px;display:flex;justify-content:center;">'
       + '<button onclick="startWorkout(' + index + ')" style="'
       + 'width:70%;padding:11px;border-radius:14px;'
@@ -127,7 +127,8 @@ function renderDay(index) {
         + staticActionsHTML(cKey, 'removeStaticBlock(' + index + ",'cooldown')", '0 0 8px');
     }
     html += '</div>';
- 
+  }
+  
   if (d.recovery) {
       html += '<div style="padding: 0 16px 16px;display:flex;justify-content:center;">'
       + '<button onclick="startWorkout(' + index + ')" style="'
@@ -149,6 +150,7 @@ function renderDay(index) {
         + '<div class="recovery-desc">'+r.desc+'</div></div>'
         + staticActionsHTML(rKey, 'removeStaticBlock(' + index + ",'recovery'," + ri + ')', '-2px 16px 8px');
     });
+  }
  
   if (d.tiers) {
     d.tiers.forEach(function(tier, ti) {

@@ -450,9 +450,9 @@ function pickerSheetHTML(m) {
     + '<div class="modal-handle"></div>'
     + '<div class="modal-title">' + cfg.title + '</div>'
     + searchBoxHTML('picker-search', q, 'onPickerSearch')
-    + '<div class="cat-tabs" id="picker-tabs"' + (q.trim() ? ' style="opacity:0.4;"' : '') + '>'
+    + '<div class="cat-tabs" id="picker-tabs" style="padding:12px 0;' + (q.trim() ? 'opacity:0.4;' : '') + '">'
     + catTabsHTML(cfg.cats, cfg.cat, 'setPickerCat') + '</div>'
-    + '<div id="picker-list" style="max-height:55vh;overflow-y:auto;padding:0 4px;">' + pickerListHTML(m) + '</div>'
+    + '<div id="picker-list" style="max-height:calc(90vh - 340px);min-height:160px;overflow-y:auto;">' + pickerListHTML(m) + '</div>'
     + '<button onclick="' + cfg.add + '" '
     + 'style="display:block;width:100%;margin:8px 0 0;padding:10px;border-radius:10px;'
     + 'border:1px solid var(--grey-muted);background:var(--grey-mid);color:var(--text-sec);'

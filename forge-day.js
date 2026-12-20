@@ -435,11 +435,46 @@ function pickerListHTML(m) {
       + ((state.pickerQuery || '').trim() ? 'No matches.' : 'No exercises in this category.') + '</div>';
   }
   return list.map(function(ex) {
-    return '<button class="picker-ex-btn' + (ex.cat ? ' cat-' + ex.cat : '') + '" onclick="' + cfg.pick(ex.id) + '">'
+    var menuOpen = state.pickerMenuId === ex.id;
+    return '<div class="picker-ex-btn' + (ex.cat ? ' cat-' + ex.cat : '') + '" role="button" onclick="' + cfg.pick(ex.id) + '">'
+      + '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">'
       + '<div class="picker-ex-name">' + ex.name + '</div>'
+      + '<button class="lib-ex-menu-btn" style="flex-shrink:0;" onclick="event.stopPropagation();togglePickerMenu(\'' + ex.id + '\')">•••</button>'
+      + '</div>'
+      + (menuOpen
+        ? '<div class="lib-ex-actions" style="margin:4px 0 8px;" onclick="event.stopPropagation();">'
+          + '<button class="lib-ex-action lib-ex-edit" onclick="event.stopPropagation();editFromPicker(\'' + ex.id + '\')">✏️ Edit</button>'
+          + '<button class="lib-ex-action lib-ex-delete" onclick="event.stopPropagation();deleteFromPicker(\'' + ex.id + '\')">🗑 Delete</button>'
+          + '</div>'
+        : '')
       + (ex.cat === 'dynamic' ? dynOptsHTML(ex) : '<div class="picker-ex-opts">' + ex.fw + '</div>')
-      + '</button>';
+      + '</div>';
   }).join('');
+}
+
+// ••• on picker rows — redraws only the list so search and scroll stay put
+function togglePickerMenu(id) {
+  state.pickerMenuId = state.pickerMenuId === id ? null : id;
+  var list = document.getElementById('picker-list');
+  if (list && state.modal) list.innerHTML = pickerListHTML(state.modal);
+}
+
+// Edit opens the library form; Save or Cancel comes back to this picker
+function editFromPicker(id) {
+  var ex = state.library.find(function(e) { return e.id === id; });
+  if (!ex) return;
+  var back = state.modal;
+  state.pickerMenuId = null;
+  state.modal = { mode: 'editLib', id: id, name: ex.name, cat: ex.cat, fw: ex.fw, mb: ex.mb, bw: ex.bw, notes: ex.notes || '', returnTo: back };
+  render();
+}
+
+function deleteFromPicker(id) {
+  state.library = state.library.filter(function(e) { return e.id !== id; });
+  state.pickerMenuId = null;
+  saveLibrary();
+  var list = document.getElementById('picker-list');
+  if (list && state.modal) list.innerHTML = pickerListHTML(state.modal);
 }
 
 function pickerSheetHTML(m) {
@@ -455,7 +490,7 @@ function pickerSheetHTML(m) {
     + '<div id="picker-list" style="max-height:min(34vh, calc(90vh - 340px));min-height:160px;overflow-y:auto;">' + pickerListHTML(m) + '</div>'
     + '<button onclick="' + cfg.add + '" '
     + 'style="display:block;width:100%;margin:8px 0 0;padding:10px;border-radius:10px;'
-    + 'border:1px solid var(--grey-muted);background:var(--grey-mid);color:var(--text-sec);'
+    + 'border:1.5px solid var(--gold-metal);background:var(--gold-dim);color:var(--gold-metal);'
     + 'font-size:11px;font-family:var(--font-body);letter-spacing:0.08em;cursor:pointer;">'
     + '+ NEW EXERCISE</button>'
     + '<div style="margin-top:12px;"><button class="btn-cancel" onclick="closeModal()">Cancel</button></div>'

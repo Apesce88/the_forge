@@ -621,6 +621,11 @@
     }
  
     .btn-save:disabled { background: var(--grey-muted); color: var(--text-mute); cursor: not-allowed; }
+    
+    /* Library add/edit form — carries the selected category's color */
+    .lib-form .form-section-label { color: var(--ec); }
+    .lib-form .btn-save { border: 1.5px solid var(--ec); background: var(--ec-dim); color: var(--ec); }
+    .lib-form .btn-save:disabled { border-color: var(--grey-light); background: transparent; color: var(--text-mute); }
 
   /* ── Settings ── */
   .settings-btn {
@@ -1440,8 +1445,12 @@ function setLibCat(cat) {
 }
  
 // ── Modal ──────────────────────────────────────────────────────────────────
-function openModal(modal) { state.modal = modal; state.pickerQuery = ''; render(); }
-function closeModal() { state.modal = null; render(); }
+function openModal(modal) { state.modal = modal; state.pickerQuery = ''; state.pickerMenuId = null; render(); }
+function closeModal() {
+  // An edit opened from a picker goes back to that picker
+  state.modal = (state.modal && state.modal.returnTo) ? state.modal.returnTo : null;
+  render();
+}
 
 function savegeminiKey() {
   var input = document.getElementById('gemini-key-input');
@@ -1571,7 +1580,7 @@ function addExToDay(di, ti, exId) {
 function openEditLibModal(id) {
   var ex = state.library.find(function(e){ return e.id === id; });
   if (!ex) return;
-  openModal({ mode: 'editLib', id: id, name: ex.name, cat: ex.cat, fw: ex.fw, mb: ex.mb, bw: ex.bw });
+  openModal({ mode: 'editLib', id: id, name: ex.name, cat: ex.cat, fw: ex.fw, mb: ex.mb, bw: ex.bw, notes: ex.notes || '' });
 }
  
 // ── Delete Exercise from Library ───────────────────────────────────────────
@@ -1824,20 +1833,21 @@ function renderModal() {
   var saveFn = m.mode === 'editDay' ? 'saveEditDayExercise()' : 'saveLibExercise()';
   var showCat = m.mode !== 'editDay';
  
-  var catOptions = ['upper','lower','power','dynamic','core','recovery'].map(function(c){
-    return '<option value="'+c+'"'+(m.cat===c?' selected':'')+'>'+c.charAt(0).toUpperCase()+c.slice(1)+'</option>';
+  var catTabs = ['upper','lower','power','dynamic','core','recovery'].map(function(c){
+    return '<button class="cat-tab cat-' + c + (m.cat === c ? ' active' : '') + '" onclick="updateModal(\'cat\',\'' + c + '\')">'
+      + c.charAt(0).toUpperCase() + c.slice(1) + '</button>';
   }).join('');
  
   return '<div class="modal-overlay" onclick="closeModal()">'
-    + '<div class="modal-sheet" onclick="event.stopPropagation()">'
+    + '<div class="modal-sheet' + (showCat ? ' lib-form cat-' + (m.cat || 'upper') : '') + '" onclick="event.stopPropagation()">'
     + '<div class="modal-handle"></div>'
     + '<div class="modal-title">'+title+'</div>'
  
     + '<label class="form-label">Exercise Name</label>'
-    + '<input class="form-input" type="text" placeholder="e.g. Barbell Good Mornings" value="'+escHtml(m.name)+'" oninput="updateModal(\'name\',this.value)"/>'
- 
-    + (showCat ? '<label class="form-label">Category</label><select class="form-select" onchange="updateModal(\'cat\',this.value)">'+catOptions+'</select>' : '')
-
+    + '<input class="form-input" style="font-family:var(--font-title);font-weight:700;" type="text" placeholder="e.g. Barbell Good Mornings" value="'+escHtml(m.name)+'" oninput="updateModal(\'name\',this.value)"/>'
+    
+    + (showCat ? '<label class="form-label">Category</label><div class="cat-tabs" style="padding:0 0 12px;">' + catTabs + '</div>' : '')
+    
     + '<label class="form-label">Notes <span style="color:var(--text-mute);font-size:10px;font-family:\'Trebuchet MS\',sans-serif;">(optional · 120 chars)</span></label>'
     + '<textarea class="form-input form-textarea" maxlength="120" placeholder="e.g. Superset with face pulls. Eccentric focus." oninput="updateModal(\'notes\',this.value)">' + escHtml(m.notes||'') + '</textarea>'
     + '<button class="autofill-btn" onclick="doAutoFill()" style="width:100%;padding:11px;border-radius:12px;border:1px solid var(--lime-dark);background:var(--lime-dim);color:var(--lime);font-size:13px;font-family:var(--font-body);letter-spacing:0.06em;cursor:pointer;margin-bottom:12px;">✨ Auto-fill missing options</button>'

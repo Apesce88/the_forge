@@ -326,10 +326,10 @@ function catTabsHTML(cats, activeCat, fnName) {
 }
 
 function searchBoxHTML(id, value, handler) {
-  return '<input id="' + id + '" class="form-input" type="search" placeholder="Search exercises" '
+  return '<input id="' + id + '" class="form-input" type="search" placeholder="Search" '
     + 'value="' + escHtml(value || '') + '" oninput="' + handler + '(this.value)" '
     + 'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" '
-    + 'style="margin-bottom:0;font-size:16px;">';
+    + 'style="margin-bottom:0;font-size:16px;font-family:var(--font-title);font-weight:700;">';
 }
 
 // ── Screen: My Exercises Library ───────────────────────────────────────────
@@ -345,7 +345,7 @@ function renderLibrary() {
     + catTabsHTML(LIB_CATS, state.libCat, 'setLibCat') + '</div>'
     + '<div class="lib-section-pad">'
     + '<div id="lib-list">' + libListHTML() + '</div>'
-    + '<button class="lib-add-btn" onclick="openAddLibModal()">+ Add Exercise</button>'
+    + '<button class="lib-add-btn' + (state.libCat && state.libCat !== 'all' ? ' cat-' + state.libCat : '') + '" onclick="openAddLibModal()">+ Add Exercise</button>'
     + '</div>'
     + '<div class="forge-mark">The Forge &nbsp;·&nbsp; Beta v0.6</div>';
 }
